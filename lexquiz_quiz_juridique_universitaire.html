@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LexQuiz — Entraînement Juridique Universitaire</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Playfair Display -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        serif: ['Playfair Display', 'Georgia', 'serif'],
+                    },
+                    boxShadow: {
+                        'soft': '0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04)',
+                        'card-hover': '0 14px 30px -6px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.05)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Micro-animations et transitions fluides */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        
+        /* Toggle switch personnalisé */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: currentColor;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: currentColor;
+        }
+        
+        /* Scrollbar discrète */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f8fafc; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Transitions sur les boutons de réponse */
+        .option-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .option-btn:not(:disabled):hover {
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col font-sans antialiased selection:bg-slate-200">
+
+    <!-- En-tête académique -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <button onclick="app.goHome()" class="flex items-center gap-3 group focus:outline-none">
+                <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center shadow-sm group-hover:bg-slate-800 transition-colors">
+                    <!-- Icône balance de la justice en SVG -->
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m0-18l7 4m-7-4L5 7m14 0l2 7a4 4 0 01-8 0l2-7zm-14 0l-2 7a4 4 0 008 0L5 7zm3 14h8"/>
+                    </svg>
+                </div>
+                <div class="text-left">
+                    <span class="font-serif font-bold text-xl tracking-tight text-slate-900 block leading-none">LexQuiz</span>
+                    <span class="text-[11px] font-medium uppercase tracking-widest text-slate-500">Droit Belge & Européen</span>
+                </div>
+            </button>
+
+            <div class="flex items-center gap-3">
+                <button id="btn-home-nav" onclick="app.goHome()" class="hidden px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                    </svg>
+                    <span class="hidden sm:inline">Matières</span>
+                </button>
+                <div id="global-stats-badge" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200/80 text-xs font-medium text-slate-600">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span id="global-completed-count">0 quiz complétés</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteneur principal dynamique -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        <!-- VUE 1: ACCUEIL (Sélection des matières) -->
+        <section id="view-home" class="animate-fade-in">
+            <div class="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
+                <span class="inline-block px-3 py-1 rounded-full bg-slate-200/70 text-slate-700 text-xs font-semibold tracking-wider uppercase mb-3">
+                    Master en Droit • Édition 2026–2027
+                </span>
+                <h1 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-900 tracking-tight mb-4">
+                    Maîtrisez vos examens de droit avec précision
+                </h1>
+                <p class="text-slate-600 text-base sm:text-lg leading-relaxed">
+                    Sélectionnez une matière, filtrez par sous-thème et lancez une session aléatoire avec corrections jurisprudentielles et légales détaillées.
+                </p>
+            </div>
+
+            <!-- Grille des 4 matières -->
+            <div id="subjects-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-7">
+                <!-- Injecté dynamiquement par JavaScript -->
+            </div>
+
+            <!-- Pied de page discret avec bouton de réinitialisation -->
+            <div class="mt-12 pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+                <p>Vos meilleurs scores et statistiques sont sauvegardés localement sur votre navigateur.</p>
+                <button onclick="app.confirmResetStats()" class="text-slate-500 hover:text-rose-600 underline underline-offset-2 transition-colors">
+                    Réinitialiser mes statistiques
+                </button>
+            </div>
+        </section>
+
+        <!-- VUE 2: CONFIGURATION DU QUIZ (Par matière) -->
+        <section id="view-config" class="hidden max-w-2xl mx-auto animate-fade-in">
+            <!-- Injecté dynamiquement par JavaScript -->
+        </section>
+
+        <!-- VUE 3: QUIZ ACTIF -->
+        <section id="view-quiz" class="hidden max-w-3xl mx-auto animate-fade-in">
+            <!-- En-tête de progression -->
+            <div class="bg-white rounded-2xl shadow-soft border border-slate-200/80 p-4 sm:p-5 mb-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span id="quiz-subject-badge" class="px-2.5 py-1 rounded-md text-xs font-semibold text-white"></span>
+                        <span id="quiz-subtopic-badge" class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200"></span>
+                    </div>
+                    <div class="flex items-center gap-4 text-sm font-medium">
+                        <span class="text-slate-500">Question <strong id="quiz-current-num" class="text-slate-900">1</strong> / <span id="quiz-total-num">10</span></span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-200">
+                            Score : <strong id="quiz-score-live">0</strong>
+                        </span>
+                    </div>
+                </div>
+                <!-- Barre de progression -->
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="quiz-progress-bar" class="h-full rounded-full transition-all duration-500 ease-out" style="width: 10%"></div>
+                </div>
+            </div>
+
+            <!-- Carte de la question -->
+            <div id="quiz-card" class="bg-white rounded-2xl shadow-soft border border-slate-200/80 p-6 sm:p-8">
+                <h2 id="quiz-question-text" class="font-serif text-xl sm:text-2xl font-semibold text-slate-900 leading-snug mb-6">
+                    Chargement de la question...
+                </h2>
+
+                <!-- Liste des options -->
+                <div id="quiz-options-container" class="space-y-3">
+                    <!-- Injecté dynamiquement -->
+                </div>
+
+                <!-- Zone d'explication (cachée jusqu'à la réponse) -->
+                <div id="quiz-feedback" class="hidden mt-6 p-5 rounded-xl border animate-fade-in">
+                    <div class="flex items-start gap-3">
+                        <div id="quiz-feedback-icon" class="shrink-0 w-7 h-7 rounded-full flex items-center justify-center mt-0.5"></div>
+                        <div class="flex-1">
+                            <h3 id="quiz-feedback-title" class="font-bold text-base mb-1"></h3>
+                            <p id="quiz-feedback-text" class="text-sm leading-relaxed text-slate-700"></p>
+                            <div id="quiz-feedback-ref" class="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white/80 border border-slate-200/80 text-xs font-medium text-slate-600"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bouton Suivant / Terminer -->
+                <div class="mt-7 flex items-center justify-between pt-4 border-t border-slate-100">
+                    <button onclick="app.confirmQuitQuiz()" class="text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors">
+                        Quitter la session
+                    </button>
+                    <button id="btn-next-question" onclick="app.nextQuestion()" class="hidden px-6 py-2.5 rounded-xl text-sm font-semibold text-white shadow-sm hover:opacity-95 transition-all flex items-center gap-2">
+                        <span id="btn-next-label">Question suivante</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VUE 4: RÉSULTATS DÉTAILLÉS -->
+        <section id="view-results" class="hidden max-w-3xl mx-auto animate-fade-in">
+            <!-- Injecté dynamiquement par JavaScript -->
+        </section>
+    </main>
+
+    <!-- Modale de confirmation personnalisée (remplace confirm() / alert()) -->
+    <div id="custom-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-6 animate-fade-in">
+            <h3 id="modal-title" class="font-serif text-xl font-bold text-slate-900 mb-2">Confirmation</h3>
+            <p id="modal-message" class="text-sm text-slate-600 mb-6"></p>
+            <div class="flex items-center justify-end gap-3">
+                <button onclick="app.closeModal()" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
+                    Annuler
+                </button>
+                <button id="modal-confirm-btn" class="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 transition-colors">
+                    Confirmer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * BASE DE DONNÉES COMPLÈTE DES QUESTIONS (65 QUESTIONS)
+         * 1. DIH (15 questions)
+         * 2. Droit de l'environnement (15 questions)
+         * 3. Droit public économique 2026-2027 (20 questions)
+         * 4. Droit fiscal (15 questions)
+         */
+        const QUIZ_DATA = [
+            {
+                id: 'dih',
+                title: 'Droit des conflits armés (DIH)',
+                shortTitle: 'DIH / LOAC',
+                subtitle: 'Conventions de Genève, principes fondamentaux, méthodes de guerre et responsabilité pénale.',
+                primary: '#1e3a5f',
+                accent: '#3b82f6',
+                lightBg: '#eff6ff',
+                border: '#bfdbfe',
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+                subtopics: ['Qualification des conflits', 'Principes & Conduite des hostilités', 'Personnes & Biens protégés', 'Droit pénal international'],
+                questions: [
+                    {
+                        subtopic: 'Qualification des conflits',
+                        q: "Selon le critère établi par le TPIY dans l'arrêt Tadić (1995), un conflit armé non international (CANI) est caractérisé par :",
+                        options: [
+                            "Une violence armée prolongée entre autorités gouvernementales et groupes armés organisés, ou entre tels groupes au sein d'un État",
+                            "La reconnaissance formelle de l'état de belligérance par le Conseil de sécurité des Nations Unies",
+                            "Le contrôle effectif d'au moins 25 % du territoire national par une force rebelle",
+                            "La simple déclaration d'état d'urgence par le pouvoir exécutif national"
+                        ],
+                        correct: 0,
+                        explanation: "Dans l'arrêt Tadić (1995), le TPIY a posé les deux critères cumulatifs d'un CANI : un certain degré d'intensité des hostilités (violence armée prolongée) et un niveau minimal d'organisation des groupes armés impliqués.",
+                        ref: "TPIY, Le Procureur c. Duško Tadić, compétence, 2 oct. 1995, § 70"
+                    },
+                    {
+                        subtopic: 'Qualification des conflits',
+                        q: "En matière de contrôle d'un groupe armé étranger par un État tiers pour internationaliser un conflit, quel critère a été retenu par le TPIY (et distingué par la CIJ) ?",
+                        options: [
+                            "Le critère du contrôle global (overall control) par le TPIY, distinct du contrôle effectif (effective control) de la CIJ",
+                            "Le critère du contrôle exclusivement financier",
+                            "Le critère du contrôle territorial absolu",
+                            "Le critère de la présence diplomatique permanente"
+                        ],
+                        correct: 0,
+                        explanation: "Pour qualifier un conflit d'international, le TPIY retient le critère du 'contrôle global' (arrêt Tadić, 1999). La CIJ, dans l'arrêt Génocide (Bosnie c. Serbie, 2007), a maintenu le critère plus strict du 'contrôle effectif' (Nicaragua, 1986) pour l'attribution de la responsabilité étatique.",
+                        ref: "TPIY Tadić (1999) ; CIJ Nicaragua (1986) & Bosnie c. Serbie (2007)"
+                    },
+                    {
+                        subtopic: 'Qualification des conflits',
+                        q: "Quelle disposition des quatre Conventions de Genève de 1949 constitue le « mini-traité » applicable aux conflits armés non internationaux ?",
+                        options: [
+                            "L'article 3 commun aux quatre Conventions de Genève",
+                            "L'article 2 commun aux quatre Conventions de Genève",
+                            "L'article 51 de la Charte des Nations Unies",
+                            "L'article 4 de la Convention IV de Genève"
+                        ],
+                        correct: 0,
+                        explanation: "L'article 3 commun impose des garanties fondamentales minimales (traitement humain, interdiction de la torture, des prises d'otages et des exécutions extrajudiciaires) dans tout CANI.",
+                        ref: "Art. 3 commun aux Conventions de Genève de 1949"
+                    },
+                    {
+                        subtopic: 'Qualification des conflits',
+                        q: "La « clause de Martens », codifiée notamment à l'article 1er §2 du Protocole additionnel I, signifie que :",
+                        options: [
+                            "En l'absence de règle conventionnelle précise, les civils et combattants restent sous la sauvegarde des principes du droit des gens, des lois de l'humanité et des exigences de la conscience publique",
+                            "Les États peuvent suspendre le DIH en cas de nécessité militaire absolue",
+                            "Seuls les États ayant ratifié les Protocoles additionnels sont liés par la coutume",
+                            "Les représailles contre les civils sont autorisées en dernier recours"
+                        ],
+                        correct: 0,
+                        explanation: "La clause de Martens empêche tout vide juridique en DIH et assure que l'absence d'interdiction explicite n'autorise pas n'importe quel comportement.",
+                        ref: "Art. 1 §2 du Protocole additionnel I de 1977 ; CIJ Avis sur les armes nucléaires (1996)"
+                    },
+                    {
+                        subtopic: 'Principes & Conduite des hostilités',
+                        q: "Selon l'article 52 §2 du Protocole additionnel I, quels sont les deux critères cumulatifs définissant un objectif militaire légitime ?",
+                        options: [
+                            "Sa nature, son emplacement, sa destination ou son utilisation apporte une contribution effective à l'action militaire, ET sa destruction offre un avantage militaire précis",
+                            "Il appartient à l'État ennemi ET il est situé en dehors des zones urbaines",
+                            "Il est défendu par des soldats ET il a une valeur économique supérieure à un million d'euros",
+                            "Il sert au moral de la population ennemie ET sa destruction réduit le soutien politique au gouvernement"
+                        ],
+                        correct: 0,
+                        explanation: "Un bien civil ne devient objectif militaire que s'il remplit simultanément ces deux conditions (contribution effective à l'action militaire et avantage militaire précis en les circonstances du moment).",
+                        ref: "Art. 52 §2 du Protocole additionnel I (1977)"
+                    },
+                    {
+                        subtopic: 'Principes & Conduite des hostilités',
+                        q: "En DIH, le principe de proportionnalité interdit une attaque lorsque :",
+                        options: [
+                            "Les pertes civiles incidentes attendues seraient excessives par rapport à l'avantage militaire concret et direct attendu",
+                            "Toute perte civile, même minime, est prévisible",
+                            "L'attaquant utilise une technologie supérieure à celle du défenseur",
+                            "Le nombre total de victimes du conflit dépasse celui de l'autre belligérant"
+                        ],
+                        correct: 0,
+                        explanation: "La proportionnalité en jus in bello s'apprécie ex ante : elle prohibe les attaques causant des dommages collatéraux excessifs par rapport à l'avantage militaire concret et direct attendu.",
+                        ref: "Art. 51 §5 b) et art. 57 §2 a) iii) du Protocole additionnel I"
+                    },
+                    {
+                        subtopic: 'Principes & Conduite des hostilités',
+                        q: "Lequel des principes suivants interdit l'emploi d'armes conçues pour causer des douleurs inutiles ou des blessures aggravées sans avantage militaire supplémentaire ?",
+                        options: [
+                            "L'interdiction des maux superflus (unnecessary suffering)",
+                            "Le principe de souveraineté permanente",
+                            "La clause si omnes",
+                            "Le principe de réciprocité négative"
+                        ],
+                        correct: 0,
+                        explanation: "Codifié à l'art. 35 §2 du PA I, le principe d'interdiction des maux superflus limite le droit des parties de choisir les méthodes et moyens de guerre.",
+                        ref: "Art. 35 §2 du Protocole additionnel I ; CIJ Avis de 1996"
+                    },
+                    {
+                        subtopic: 'Principes & Conduite des hostilités',
+                        q: "Quelle est la distinction fondamentale entre la « ruse de guerre » et la « perfidie » en DIH ?",
+                        options: [
+                            "La ruse est licite (camouflage, désinformation), tandis que la perfidie (abuser de la bonne foi de l'adversaire pour tuer, blesser ou capturer) est interdite",
+                            "Les deux sont strictement interdites par la Convention de La Haye de 1907",
+                            "La perfidie est licite si elle vise des officiers supérieurs",
+                            "La ruse est interdite en conflit armé international mais autorisée en CANI"
+                        ],
+                        correct: 0,
+                        explanation: "Simuler la reddition, le statut civil ou abuser de l'emblème de la Croix-Rouge constitue une perfidie prohibée par l'art. 37 du PA I. Les ruses (leurres, fausses opérations) sont autorisées.",
+                        ref: "Art. 37 du Protocole additionnel I (1977)"
+                    },
+                    {
+                        subtopic: 'Personnes & Biens protégés',
+                        q: "Un civil qui participe directement aux hostilités perd sa protection contre les attaques directes :",
+                        options: [
+                            "Pendant la durée de sa participation directe aux hostilités",
+                            "De manière définitive jusqu'à la signature du traité de paix",
+                            "Uniquement s'il porte un uniforme militaire",
+                            "Uniquement après une condamnation par un tribunal militaire"
+                        ],
+                        correct: 0,
+                        explanation: "Selon l'art. 51 §3 du PA I, les civils jouissent de la protection sauf s'ils participent directement aux hostilités et pendant la durée de cette participation.",
+                        ref: "Art. 51 §3 du Protocole additionnel I ; Guide interprétatif du CICR (2009)"
+                    },
+                    {
+                        subtopic: 'Personnes & Biens protégés',
+                        q: "Les prisonniers de guerre (Convention III de Genève) peuvent-ils être poursuivis pénalement pour le simple fait d'avoir combattu légalement ?",
+                        options: [
+                            "Non, ils bénéficient du privilège du combattant (immunité pour les actes de guerre licites)",
+                            "Oui, pour homicide volontaire selon le droit pénal de la Puissance détentrice",
+                            "Oui, s'ils n'ont pas la nationalité de l'État pour lequel ils combattent",
+                            "Seulement s'ils ont un grade d'officier"
+                        ],
+                        correct: 0,
+                        explanation: "Le combattant régulier bénéficie d'une immunité pénale pour ses actes licites de guerre. Il ne peut être poursuivi que pour des crimes de guerre ou infractions de droit commun.",
+                        ref: "Art. 43 §2 du PA I et Convention III de Genève (1949)"
+                    },
+                    {
+                        subtopic: 'Personnes & Biens protégés',
+                        q: "Quelle est l'obligation de la Puissance occupante en vertu de l'article 43 du Règlement de La Haye de 1907 ?",
+                        options: [
+                            "Assurer l'ordre et la vie publics en respectant, sauf empêchement absolu, les lois en vigueur dans le pays occupé",
+                            "Annexer le territoire occupé pour garantir la sécurité des civils",
+                            "Remplacer intégralement le système judiciaire local par ses propres juridictions",
+                            "Imposer la conscription militaire à la population occupée"
+                        ],
+                        correct: 0,
+                        explanation: "L'occupation est temporaire et ne transfère pas la souveraineté. La Puissance occupante doit préserver l'ordre public et le droit local, sauf empêchement absolu.",
+                        ref: "Art. 43 du Règlement de La Haye (1907) ; Art. 64 de la Convention IV"
+                    },
+                    {
+                        subtopic: 'Personnes & Biens protégés',
+                        q: "Les hôpitaux civils et unités sanitaires perdent leur protection spéciale contre les attaques :",
+                        options: [
+                            "Uniquement s'ils sont utilisés, en dehors de leurs devoirs humanitaires, pour commettre des actes nuisibles à l'ennemi, et après sommation restée sans effet",
+                            "Dès qu'ils soignent des combattants blessés de l'armée adverse",
+                            "Dès qu'ils disposent d'armes légères pour la défense de leurs patients",
+                            "Dès qu'ils sont situés à moins d'un kilomètre d'une caserne"
+                        ],
+                        correct: 0,
+                        explanation: "Le soin aux blessés ennemis ou le port d'armes légères par le personnel pour l'autodéfense et la sécurité des patients ne font pas perdre la protection.",
+                        ref: "Art. 19 de la Convention IV de Genève ; Art. 13 du PA I"
+                    },
+                    {
+                        subtopic: 'Droit pénal international',
+                        q: "Selon le Statut de Rome de la Cour pénale internationale (CPI), quel principe régit l'articulation entre la compétence de la CPI et celle des juridictions nationales ?",
+                        options: [
+                            "Le principe de complémentarité",
+                            "Le principe de primauté absolue de la CPI",
+                            "Le principe d'immunité souveraine",
+                            "Le principe de subsidiarité régionale"
+                        ],
+                        correct: 0,
+                        explanation: "Contrairement aux TPI (TPIY, TPIR) dotés d'une primauté, la CPI est complémentaire des juridictions nationales : elle n'agit que si l'État n'a pas la volonté ou est dans l'incapacité de mener véritablement l'enquête ou les poursuites.",
+                        ref: "Art. 1er et art. 17 du Statut de Rome de la CPI (1998)"
+                    },
+                    {
+                        subtopic: 'Droit pénal international',
+                        q: "Dans le Statut de Rome, qu'est-ce qui distingue fondamentalement un « crime contre l'humanité » d'un « crime de guerre » ?",
+                        options: [
+                            "Le crime contre l'humanité requiert une attaque généralisée ou systématique contre une population civile, même en temps de paix",
+                            "Le crime contre l'humanité ne peut être commis que par un chef d'État",
+                            "Le crime de guerre n'est punissable qu'en cas de conflit armé international",
+                            "Le crime contre l'humanité nécessite la preuve de l'intention de détruire un groupe protégé"
+                        ],
+                        correct: 0,
+                        explanation: "Le crime contre l'humanité exige une attaque généralisée ou systématique contre une population civile (art. 7) sans nécessiter de lien avec un conflit armé. L'intention de détruire un groupe caractérise le génocide (art. 6).",
+                        ref: "Art. 6, 7 et 8 du Statut de Rome (1998)"
+                    },
+                    {
+                        subtopic: 'Droit pénal international',
+                        q: "En matière d'infractions graves aux Conventions de Genève, quelle obligation pèse sur tous les États parties (compétence universelle obligatoire) ?",
+                        options: [
+                            "Rechercher les auteurs présumés et les juger ou les extrader (aut dedere aut judicare)",
+                            "Transférer automatiquement tout suspect au Conseil de sécurité de l'ONU",
+                            "Saisir systématiquement la Cour internationale de Justice",
+                            "N'engager des poursuites que si le suspect est un ressortissant national"
+                        ],
+                        correct: 0,
+                        explanation: "Les Conventions de Genève imposent l'obligation aut dedere aut judicare : tout État partie doit poursuivre ou extrader les personnes prévenues d'infractions graves, quelle que soit leur nationalité.",
+                        ref: "Art. 49/50/129/146 des Conventions de Genève (1949)"
+                    }
+                ]
+            },
+            {
+                id: 'env',
+                title: 'Droit de l\'environnement',
+                shortTitle: 'Environnement',
+                subtitle: 'Principes directeurs, climat, contentieux européen, police administrative et responsabilité environnementale.',
+                primary: '#065f46',
+                accent: '#10b981',
+                lightBg: '#ecfdf5',
+                border: '#a7f3d0',
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>`,
+                subtopics: ['Principes & Sources', 'Climat & Droits humains', 'Permis & Évaluation EIE', 'Biodiversité & Responsabilité'],
+                questions: [
+                    {
+                        subtopic: 'Principes & Sources',
+                        q: "Selon le principe de précaution (art. 191 §2 TFUE et Principe 15 de la Déclaration de Rio), l'absence de certitude scientifique absolue :",
+                        options: [
+                            "Ne doit pas servir de prétexte pour remettre à plus tard l'adoption de mesures effectives visant à prévenir un dommage grave ou irréversible",
+                            "Interdit définitivement toute activité industrielle ou innovation technologique",
+                            "Oblige les États à indemniser immédiatement les entreprises concurrentes",
+                            "S'applique uniquement aux risques déjà scientifiquement prouvés"
+                        ],
+                        correct: 0,
+                        explanation: "Contrairement à la prévention (risque avéré), la précaution s'applique face à une incertitude scientifique sur l'existence ou l'ampleur d'un risque grave ou irréversible.",
+                        ref: "Art. 191 §2 TFUE ; Déclaration de Rio (1992), Principe 15"
+                    },
+                    {
+                        subtopic: 'Principes & Sources',
+                        q: "En droit belge, la compétence matérielle en matière de protection de l'environnement (air, eau, déchets, nature) relève principalement :",
+                        options: [
+                            "Des Régions (compétence de principe depuis la réforme de l'État)",
+                            "Exclusivement de l'État fédéral",
+                            "Des Communautés (française, flamande et germanophone)",
+                            "Des provinces en tant que pouvoir législatif primaire"
+                        ],
+                        correct: 0,
+                        explanation: "L'article 6 §1er, II de la loi spéciale de réformes institutionnelles (LSRI) attribue la protection de l'environnement aux Régions. Le fédéral conserve certaines compétences résiduelles (ex: normes de produits, protection contre les radiations ionisantes, milieu marin).",
+                        ref: "Art. 6 §1er, II LSRI du 8 août 1980"
+                    },
+                    {
+                        subtopic: 'Principes & Sources',
+                        q: "Quels sont les trois piliers de la Convention d'Aarhus (1998) sur la démocratie environnementale ?",
+                        options: [
+                            "Accès à l'information, participation du public au processus décisionnel, et accès à la justice",
+                            "Taxe carbone, permis d'environnement et police judiciaire",
+                            "Prévention, précaution et pollueur-payeur",
+                            "Biodiversité, eau et gestion des déchets"
+                        ],
+                        correct: 0,
+                        explanation: "La Convention d'Aarhus garantit ces trois droits procéduraux essentiels aux citoyens et aux ONG environnementales.",
+                        ref: "Convention d'Aarhus du 25 juin 1998"
+                    },
+                    {
+                        subtopic: 'Principes & Sources',
+                        q: "Dans le droit de l'Union européenne, quel article consacre le principe d'intégration des exigences environnementales dans les autres politiques de l'UE ?",
+                        options: [
+                            "L'article 11 TFUE",
+                            "L'article 3 TFUE",
+                            "L'article 101 TFUE",
+                            "L'article 267 TFUE"
+                        ],
+                        correct: 0,
+                        explanation: "L'article 11 TFUE impose que les exigences de la protection de l'environnement soient intégrées dans la définition et la mise en œuvre des politiques et actions de l'Union.",
+                        ref: "Art. 11 TFUE ; Art. 37 de la Charte des droits fondamentaux UE"
+                    },
+                    {
+                        subtopic: 'Climat & Droits humains',
+                        q: "Dans l'arrêt Verein KlimaSeniorinnen Schweiz c. Suisse (9 avril 2024), la Grande Chambre de la Cour européenne des droits de l'homme a jugé que :",
+                        options: [
+                            "L'article 8 CEDH consacre un droit à une protection effective contre les effets néfastes graves du changement climatique",
+                            "Les associations environnementales n'ont jamais qualité pour agir devant la Cour",
+                            "Le changement climatique échappe totalement au contrôle de la CEDH",
+                            "Seuls les États membres de l'UE sont liés par l'Accord de Paris"
+                        ],
+                        correct: 0,
+                        explanation: "La Cour EDH a reconnu une obligation positive de l'État au titre de l'article 8 CEDH de mettre en place un cadre réglementaire adéquat pour atteindre la neutralité carbone, tout en précisant la qualité pour agir des associations.",
+                        ref: "Cour EDH (GC), KlimaSeniorinnen c. Suisse, 9 avril 2024"
+                    },
+                    {
+                        subtopic: 'Climat & Droits humains',
+                        q: "Dans l'affaire belge « Klimaatzaak » (Cour d'appel de Bruxelles, 30 nov. 2023), quelle injonction a été prononcée contre les autorités belges ?",
+                        options: [
+                            "Une réduction d'au moins 55 % des émissions de gaz à effet de serre d'ici 2030 par rapport à 1990",
+                            "La fermeture immédiate de toutes les centrales électriques",
+                            "Une amende pénale de 500 millions d'euros",
+                            "Aucune injonction, le recours ayant été déclaré irrecevable"
+                        ],
+                        correct: 0,
+                        explanation: "La Cour d'appel de Bruxelles a constaté la faute des autorités fédérale, flamande et bruxelloise (violation des art. 2 et 8 CEDH et de l'art. 1382 ancien C. civ.) et leur a enjoint de réduire leurs émissions de -55 % d'ici 2030.",
+                        ref: "Bruxelles (2e ch.), 30 nov. 2023, Klimaatzaak"
+                    },
+                    {
+                        subtopic: 'Climat & Droits humains',
+                        q: "Quel est l'objectif de température à long terme fixé à l'article 2 de l'Accord de Paris (2015) ?",
+                        options: [
+                            "Contenir l'élévation de la température moyenne nettement en dessous de 2 °C et poursuivre l'action pour la limiter à 1,5 °C par rapport aux niveaux préindustriels",
+                            "Stabiliser la température à +3 °C d'ici 2100",
+                            "Réduire la température mondiale de 1 °C d'ici 2050",
+                            "Interdire toute émission industrielle dès 2030"
+                        ],
+                        correct: 0,
+                        explanation: "L'article 2 §1 a) de l'Accord de Paris fixe cette cible climatique globale, mise en œuvre via les contributions déterminées au niveau national (CDN).",
+                        ref: "Art. 2 §1 a) de l'Accord de Paris (2015)"
+                    },
+                    {
+                        subtopic: 'Climat & Droits humains',
+                        q: "Quelle est la fonction du Mécanisme d'Ajustement Carbone aux Frontières (MACF / CBAM) adopté par l'UE ?",
+                        options: [
+                            "Prévenir les fuites de carbone en soumettant certains produits importés intensifs en carbone à un prix équivalent au système ETS européen",
+                            "Subventionner les exportations de charbon européen",
+                            "Supprimer définitivement le système ETS (quotas d'émission) en Europe",
+                            "Imposer une taxe uniforme sur les vols intérieurs européens"
+                        ],
+                        correct: 0,
+                        explanation: "Le CBAM (Règlement (UE) 2023/956) égalise le coût du carbone entre produits européens et importés (acier, ciment, aluminium, engrais, électricité, hydrogène) afin d'éviter les délocalisations climatiques.",
+                        ref: "Règlement (UE) 2023/956 établissant un MACF"
+                    },
+                    {
+                        subtopic: 'Permis & Évaluation EIE',
+                        q: "En droit européen, l'évaluation des incidences sur l'environnement (EIE / Directive 2011/92/UE) doit intervenir :",
+                        options: [
+                            "En amont, avant l'octroi de l'autorisation du projet",
+                            "Après l'achèvement de la construction, lors de la mise en service",
+                            "Uniquement si des riverains introduisent un recours judiciaire",
+                            "Uniquement pour les projets entièrement financés par l'UE"
+                        ],
+                        correct: 0,
+                        explanation: "L'évaluation environnementale doit précéder la décision d'autorisation afin que l'autorité puisse intégrer les effets environnementaux et les résultats de la consultation publique.",
+                        ref: "Directive 2011/92/UE (EIE) modifiée par la Directive 2014/52/UE"
+                    },
+                    {
+                        subtopic: 'Permis & Évaluation EIE',
+                        q: "Quelle est la principale différence entre l'évaluation des plans et programmes (Directive SEA 2001/42/CE) et l'EIE des projets (Directive 2011/92/UE) ?",
+                        options: [
+                            "La directive SEA s'applique en amont aux plans et programmes (ex: aménagement du territoire), tandis que l'EIE vise des projets concrets",
+                            "La directive SEA ne concerne que le secteur agricole",
+                            "L'EIE est facultative pour les États membres",
+                            "La directive SEA remplace le permis d'urbanisme"
+                        ],
+                        correct: 0,
+                        explanation: "L'évaluation stratégique environnementale (SEA) permet d'évaluer les choix structurels de planification avant l'examen de projets individuels.",
+                        ref: "Directive 2001/42/CE (plans et programmes)"
+                    },
+                    {
+                        subtopic: 'Permis & Évaluation EIE',
+                        q: "Que recouvre la notion de « meilleures techniques disponibles » (MTD / BAT) dans la Directive sur les émissions industrielles (IED 2010/75/UE) ?",
+                        options: [
+                            "Les techniques les plus efficaces pour protéger l'environnement, développées à une échelle permettant leur application dans des conditions économiquement et techniquement viables",
+                            "Les technologies expérimentales de laboratoire quel que soit leur coût",
+                            "Les techniques les moins coûteuses du marché, même si elles sont très polluantes",
+                            "Uniquement les brevets détenus par la Commission européenne"
+                        ],
+                        correct: 0,
+                        explanation: "Les MTD (BAT) servent de référence pour fixer les valeurs limites d'émission dans les autorisations industrielles intégrées.",
+                        ref: "Directive 2010/75/UE (IED), art. 3 §10"
+                    },
+                    {
+                        subtopic: 'Biodiversité & Responsabilité',
+                        q: "Selon l'article 6 §3 de la Directive « Habitats » (92/43/CEE), un plan ou projet susceptible d'affecter un site Natura 2000 ne peut être autorisé que si l'autorité s'est assurée :",
+                        options: [
+                            "Qu'il ne portera pas atteinte à l'intégrité du site concerné (sans doute scientifique raisonnable)",
+                            "Qu'il crée au moins 50 emplois locaux",
+                            "Qu'il a été approuvé à l'unanimité par le Conseil européen",
+                            "Que le promoteur verse une amende forfaitaire"
+                        ],
+                        correct: 0,
+                        explanation: "L'évaluation appropriée doit écarter tout doute scientifique raisonnable quant à l'absence d'atteinte à l'intégrité du site, sauf dérogation stricte pour raisons impératives d'intérêt public majeur (art. 6 §4).",
+                        ref: "Art. 6 §3 et §4 de la Directive 92/43/CEE ; CJUE Waddenzee (C-127/02)"
+                    },
+                    {
+                        subtopic: 'Biodiversité & Responsabilité',
+                        q: "Dans la Directive 2004/35/CE sur la responsabilité environnementale (ELD), quel régime de responsabilité s'applique aux activités dangereuses énumérées à l'Annexe III ?",
+                        options: [
+                            "Une responsabilité objective (sans faute), fondée sur le principe pollueur-payeur",
+                            "Une responsabilité subordonnée à la preuve d'une intention criminelle",
+                            "Une exonération totale en cas de détention d'un permis administratif",
+                            "Une responsabilité exclusivement assumée par l'État"
+                        ],
+                        correct: 0,
+                        explanation: "La directive institue une responsabilité objective pour les activités à risque (Annexe III) et une responsabilité pour faute ou négligence pour les autres activités causant un dommage à la biodiversité.",
+                        ref: "Directive 2004/35/CE (ELD), art. 3"
+                    },
+                    {
+                        subtopic: 'Biodiversité & Responsabilité',
+                        q: "Quel est l'ordre de priorité de la « hiérarchie des déchets » consacrée à l'article 4 de la Directive-cadre déchets (2008/98/CE) ?",
+                        options: [
+                            "Prévention > Préparation au réemploi > Recyclage > Autre valorisation (énergétique) > Élimination",
+                            "Recyclage > Incinération > Mise en décharge > Prévention",
+                            "Élimination > Valorisation > Recyclage > Réemploi",
+                            "Exportation > Recyclage > Prévention > Mise en décharge"
+                        ],
+                        correct: 0,
+                        explanation: "La prévention est la priorité absolue, suivie du réemploi, du recyclage, de la valorisation (notamment énergétique) et, en dernier ressort, de l'élimination (mise en décharge).",
+                        ref: "Art. 4 de la Directive 2008/98/CE"
+                    },
+                    {
+                        subtopic: 'Biodiversité & Responsabilité',
+                        q: "Quelle est la principale conséquence juridique de la reconnaissance du principe de « non-régression » en droit de l'environnement ?",
+                        options: [
+                            "La protection de l'environnement ne devrait faire l'objet que d'une amélioration constante, interdisant en principe un recul du niveau de protection existant",
+                            "L'interdiction d'adopter de nouvelles lois environnementales",
+                            "L'obligation pour les entreprises de maintenir leur niveau de production constant",
+                            "La suppression automatique des normes de bruit nocturne"
+                        ],
+                        correct: 0,
+                        explanation: "En droit belge, la Cour constitutionnelle rattache une obligation de standstill au droit à la protection d'un environnement sain (art. 23, al. 3, 4° Const.), empêchant tout recul significatif sans motif d'intérêt général.",
+                        ref: "Art. 23 al. 3, 4° Constitution belge ; jurisprudence CC"
+                    }
+                ]
+            },
+            {
+                id: 'dpe',
+                title: 'Droit public économique (2026–2027)',
+                shortTitle: 'Droit public éco.',
+                subtitle: 'Compétences UE/Belgique, marché intérieur, finances publiques, marchés publics, concurrence et aides d\'État.',
+                primary: '#92400e',
+                accent: '#d97706',
+                lightBg: '#fffbeb',
+                border: '#fde68a',
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11m16-11v11M8 14v3m4-3v3m4-3v3"/></svg>`,
+                subtopics: ['Compétences & Marché intérieur', 'Droits fondamentaux', 'Finances publiques', 'Marchés publics', 'Concurrence & Aides d\'État'],
+                questions: [
+                    {
+                        subtopic: 'Compétences & Marché intérieur',
+                        q: "Dans son arrêt C-266/22 du 13 mars 2025, qu'a jugé la CJUE concernant l'accès des opérateurs économiques de pays tiers aux marchés publics de l'Union européenne ?",
+                        options: [
+                            "Il relève de la compétence exclusive de l'UE au titre de la politique commerciale commune (art. 207 TFUE), empêchant les États membres d'adopter des mesures unilatérales sans habilitation",
+                            "Il s'agit d'une compétence exclusive des États membres au nom de la sécurité nationale",
+                            "Il relève uniquement du droit de la concurrence interne",
+                            "Tout pays tiers dispose d'un droit inconditionnel d'accès à tous les marchés publics belges"
+                        ],
+                        correct: 0,
+                        explanation: "Dans l'arrêt C-266/22 (13 mars 2025), la CJUE a confirmé que la détermination de l'accès des soumissionnaires de pays tiers aux marchés publics de l'UE relève de la compétence exclusive de l'UE en matière de politique commerciale commune.",
+                        ref: "CJUE, C-266/22, 13 mars 2025 ; Art. 3 §1 e) et art. 207 TFUE"
+                    },
+                    {
+                        subtopic: 'Compétences & Marché intérieur',
+                        q: "Que consacre l'arrêt fondateur n° 47/1988 de la Cour constitutionnelle belge en matière d'Union économique et monétaire (UEM) ?",
+                        options: [
+                            "Les Régions doivent respecter la libre circulation des marchandises, des services, des personnes et des capitaux au sein de l'UEM, incluant le principe de reconnaissance mutuelle",
+                            "Les Régions peuvent instaurer des droits de douane internes entre la Wallonie et la Flandre",
+                            "L'UEM ne concerne que la compétence monétaire de la Banque nationale",
+                            "L'État fédéral peut annuler tout décret régional sans contrôle juridictionnel"
+                        ],
+                        correct: 0,
+                        explanation: "Dans l'arrêt n° 47/1988, la Cour d'arbitrage (devenue CC) a posé le cadre de l'UEM belge : le marché intérieur belge implique l'interdiction des entraves régionales et le respect du principe de reconnaissance mutuelle.",
+                        ref: "CC, arrêt n° 47/1988 du 25 février 1988"
+                    },
+                    {
+                        subtopic: 'Compétences & Marché intérieur',
+                        q: "Selon l'arrêt n° 105/2000 de la Cour constitutionnelle sur les « pouvoirs implicites » (art. 10 LSRI), une collectivité peut empiéter sur une compétence d'une autre collectivité si :",
+                        options: [
+                            "La réglementation est nécessaire à l'exercice de ses propres compétences, la matière se prête à un régime différencié, et l'incidence sur la compétence de l'autre reste marginale",
+                            "Elle obtient l'accord informel du Premier ministre",
+                            "Elle invoque une urgence budgétaire temporaire",
+                            "La matière concerne exclusivement le commerce électronique"
+                        ],
+                        correct: 0,
+                        explanation: "Les trois conditions cumulatives des pouvoirs implicites (art. 10 LSRI) exigent : nécessité pour exercer sa propre compétence, aptitude à un traitement différencié, et incidence marginale.",
+                        ref: "Art. 10 LSRI ; CC, arrêt n° 105/2000"
+                    },
+                    {
+                        subtopic: 'Compétences & Marché intérieur',
+                        q: "Dans l'arrêt Kanavape (C-663/18), pourquoi la CJUE a-t-elle jugé qu'un État membre ne peut interdire la commercialisation du cannabidiol (CBD) légalement produit dans un autre État membre ?",
+                        options: [
+                            "Car le CBD n'est pas un stupéfiant et bénéficie de la libre circulation des marchandises (art. 34 TFUE), sauf justification proportionnée de santé publique",
+                            "Car le CBD est soumis aux règles de la politique agricole commune sur le vin",
+                            "Car toute substance végétale est exonérée du contrôle douanier",
+                            "Car l'article 102 TFUE interdit l'interdiction du CBD"
+                        ],
+                        correct: 0,
+                        explanation: "La CJUE a jugé que le CBD extrait de la plante entière de cannabis sativa ne constitue pas un stupéfiant au sens des conventions internationales et relève donc des articles 34 et 36 TFUE.",
+                        ref: "CJUE, C-663/18, B S et C A (Kanavape), 19 nov. 2020"
+                    },
+                    {
+                        subtopic: 'Compétences & Marché intérieur',
+                        q: "Dans l'arrêt Amazon EU (C-366/24 du 18 décembre 2025) concernant le tarif minimal de livraison des livres, quelle question centrale de libre circulation a été examinée ?",
+                        options: [
+                            "La qualification d'une réglementation imposant un tarif minimal de livraison comme « modalité de vente » au sens de la jurisprudence Keck et Mithouard",
+                            "La compétence de la Cour des comptes pour auditer Amazon",
+                            "La légalité d'une aide d'État accordée aux bibliothèques municipales",
+                            "L'interdiction absolue du commerce en ligne en France et en Belgique"
+                        ],
+                        correct: 0,
+                        explanation: "La jurisprudence Keck et Mithouard distingue les règles relatives aux produits des 'certaines modalités de vente', échappant à l'art. 34 TFUE si elles s'appliquent indistinctement et affectent de la même manière en droit et en fait les produits nationaux et importés.",
+                        ref: "CJUE, C-366/24, Amazon EU, 18 déc. 2025 ; Keck (C-267/91)"
+                    },
+                    {
+                        subtopic: 'Compétences & Marché intérieur',
+                        q: "Les « golden shares » (actions spécifiques conférant un droit de veto à l'État dans une entreprise privatisée) sont principalement contrôlées par la CJUE au regard de :",
+                        options: [
+                            "La liberté d'établissement (art. 49 TFUE) et la libre circulation des capitaux (art. 63 TFUE)",
+                            "La liberté de prestation de services postaux uniquement",
+                            "L'article 108 TFUE sur les aides existantes",
+                            "L'article 170 de la Constitution belge"
+                        ],
+                        correct: 0,
+                        explanation: "Les golden shares constituent en principe des restrictions aux art. 49 et 63 TFUE (dissuadant les investissements directs), sauf justification par une raison impérieuse d'intérêt général et respect strict de la proportionnalité.",
+                        ref: "Art. 49 & 63 TFUE ; jurisprudence Golden Shares"
+                    },
+                    {
+                        subtopic: 'Droits fondamentaux',
+                        q: "Où est consacrée la liberté d'entreprendre en droit belge et en droit de l'Union européenne ?",
+                        options: [
+                            "À l'article II.3 du Code de droit économique (CDE) et à l'article 16 de la Charte des droits fondamentaux de l'UE",
+                            "À l'article 172 de la Constitution belge et à l'article 101 TFUE",
+                            "À l'article 30 de la loi sur les marchés publics",
+                            "À l'article 191 TFUE"
+                        ],
+                        correct: 0,
+                        explanation: "La liberté d'entreprendre (qui a succédé à l'ancien décret d'Allarde) est garantie par l'art. II.3 CDE en Belgique et par l'art. 16 de la Charte UE.",
+                        ref: "Art. II.3 CDE ; Art. 16 Charte UE"
+                    },
+                    {
+                        subtopic: 'Droits fondamentaux',
+                        q: "En vertu de l'article 16 de la Constitution belge et de l'article 1er du Premier Protocole additionnel à la CEDH, le droit de propriété :",
+                        options: [
+                            "Protège contre une privation de propriété sauf pour cause d'utilité publique, dans les cas et de la manière établis par la loi, et moyennant une juste et préalable indemnité (en droit belge)",
+                            "Est un droit absolu ne souffrant aucune réglementation administrative",
+                            "Ne protège que les biens immobiliers résidentiels",
+                            "Ne s'applique pas aux personnes morales ni aux entreprises"
+                        ],
+                        correct: 0,
+                        explanation: "L'expropriation en Belgique requiert une cause d'utilité publique, une base légale et une juste et préalable indemnité (art. 16 Const.).",
+                        ref: "Art. 16 Constitution belge ; Art. 1er Protocole n° 1 CEDH"
+                    },
+                    {
+                        subtopic: 'Droits fondamentaux',
+                        q: "Quelle est la portée de l'obligation de « standstill » déduite par la Cour constitutionnelle de l'article 23 de la Constitution belge (droits économiques, sociaux et culturels) ?",
+                        options: [
+                            "Elle interdit au législateur de réduire sensiblement le niveau de protection offert par la législation existante sans motifs liés à l'intérêt général",
+                            "Elle empêche toute réforme fiscale pendant une durée de dix ans",
+                            "Elle garantit un effet direct complet permettant de réclamer un emploi devant le juge",
+                            "Elle gèle les tarifs des marchés publics"
+                        ],
+                        correct: 0,
+                        explanation: "Bien que les droits de l'article 23 n'aient pas d'effet direct positif général, l'effet standstill interdit tout recul significatif injustifié par rapport au niveau de protection déjà atteint.",
+                        ref: "Art. 23 Constitution belge ; jurisprudence constante CC"
+                    },
+                    {
+                        subtopic: 'Finances publiques',
+                        q: "Dans le cadre du SEC 2010 (comptabilité nationale européenne), pour qu'une entité contrôlée par les pouvoirs publics soit classée hors du périmètre de la dette publique, elle doit satisfaire au :",
+                        options: [
+                            "Test de marché des 50 % (ses ventes couvrent durablement au moins 50 % de ses coûts de production)",
+                            "Test d'indépendance fiscale totale",
+                            "Seuil de 80 % de chiffre d'affaires avec l'État",
+                            "Test de solvabilité boursière AAA"
+                        ],
+                        correct: 0,
+                        explanation: "Le SEC 2010 examine d'abord le contrôle public, puis le test de marché (critère quantitatif des 50 % et critères qualitatifs) pour déterminer si l'unité est marchande ou non marchande.",
+                        ref: "Règlement (UE) n° 549/2013 (SEC 2010)"
+                    },
+                    {
+                        subtopic: 'Finances publiques',
+                        q: "Quels sont les seuils de référence des critères budgétaires de Maastricht (déficit et dette publics) et du TSCG (solde structurel) ?",
+                        options: [
+                            "Déficit nominal ≤ 3 % du PIB, dette publique ≤ 60 % du PIB, et solde structurel limité à -0,5 % du PIB (TSCG)",
+                            "Déficit ≤ 5 % du PIB, dette ≤ 100 % du PIB, solde structurel à -2 %",
+                            "Déficit nul obligatoire chaque année et dette inférieure à 30 % du PIB",
+                            "Déficit ≤ 1 % du PIB et dette ≤ 40 % du PIB"
+                        ],
+                        correct: 0,
+                        explanation: "Le Pacte de stabilité et de croissance s'appuie sur les seuils de Maastricht (3 % déficit, 60 % dette), renforcés par le Traité sur la stabilité, la coordination et la gouvernance (TSCG, limite du solde structurel à -0,5 % du PIB).",
+                        ref: "Protocole n° 12 TFUE ; TSCG (2012), art. 3"
+                    },
+                    {
+                        subtopic: 'Finances publiques',
+                        q: "Quel principe budgétaire interdit d'affecter une recette déterminée à une dépense déterminée (non-affectation des recettes) ?",
+                        options: [
+                            "Le principe d'universalité budgétaire",
+                            "Le principe d'annualité",
+                            "Le principe de légalité",
+                            "Le principe de continuité"
+                        ],
+                        correct: 0,
+                        explanation: "Les quatre grands principes budgétaires sont la légalité, l'annualité, l'universalité (qui comporte la règle de non-compensation et de non-affectation) et la spécialité.",
+                        ref: "Droit budgétaire belge ; Art. 174 Constitution"
+                    },
+                    {
+                        subtopic: 'Finances publiques',
+                        q: "Selon l'article 180 de la Constitution belge, quelle est la mission principale de la Cour des comptes ?",
+                        options: [
+                            "L'examen et la liquidation des comptes de l'administration générale et de tout comptable envers le Trésor public, ainsi que le contrôle de la légalité des dépenses",
+                            "La fixation du taux directeur de la Banque centrale",
+                            "La perception directe de l'impôt des sociétés",
+                            "La rédaction du budget fédéral au nom du gouvernement"
+                        ],
+                        correct: 0,
+                        explanation: "Institution collatérale du Parlement, la Cour des comptes contrôle le budget, la comptabilité publique et exerce une fonction juridictionnelle à l'égard des comptables publics.",
+                        ref: "Art. 180 Constitution belge"
+                    },
+                    {
+                        subtopic: 'Marchés publics',
+                        q: "Selon l'article 30 de la loi du 17 juin 2016 (exception « in house » / jurisprudence Teckal & Datenlotsen), quelles sont les trois conditions cumulatives ?",
+                        options: [
+                            "Contrôle analogue à celui exercé sur ses propres services, au moins 80 % des activités réalisées pour le pouvoir adjudicateur contrôlant, et absence de participation directe de capitaux privés",
+                            "Capital détenu à 51 % par des banques publiques, 50 % d'activités locales et appel à la concurrence simplifié",
+                            "Existence d'un contrat de subvention et chiffre d'affaires inférieur à 200 000 €",
+                            "Accord préalable de la Commission européenne et délai d'attente de 15 jours"
+                        ],
+                        correct: 0,
+                        explanation: "L'exception in house (verticale) permet d'échapper à la mise en concurrence lorsque le pouvoir adjudicateur exerce un contrôle analogue, que la personne contrôlée réalise au moins 80 % de ses activités pour lui, et qu'il n'y a pas de capital privé direct.",
+                        ref: "Art. 30 L. 17 juin 2016 ; CJUE Teckal (C-107/98)"
+                    },
+                    {
+                        subtopic: 'Marchés publics',
+                        q: "Dans la coopération horizontale entre pouvoirs adjudicateurs (art. 31 L. 17 juin 2016 / arrêt Ordine degli Ingegneri di Lecce), quelle est la part maximale des activités concernées pouvant être effectuée sur le marché libre ?",
+                        options: [
+                            "Moins de 20 % des activités concernées par la coopération",
+                            "Moins de 50 % du chiffre d'affaires total",
+                            "Au moins 80 % des activités doivent être commerciales",
+                            "Aucune limite chiffrée n'est prévue par la loi"
+                        ],
+                        correct: 0,
+                        explanation: "La coopération public-public (horizontale) doit poursuivre une mission de service public commune et les pouvoirs adjudicateurs participants doivent réaliser moins de 20 % des activités concernées sur le marché concurrentiel.",
+                        ref: "Art. 31 L. 17 juin 2016 ; CJUE Lecce (C-159/11)"
+                    },
+                    {
+                        subtopic: 'Marchés publics',
+                        q: "Quel est l'objet du mécanisme de « self-cleaning » (mesures correctrices) prévu à l'article 70 de la loi du 17 juin 2016 ?",
+                        options: [
+                            "Permettre à un candidat ou soumissionnaire frappé d'un motif d'exclusion de prouver sa fiabilité (indemnisation, coopération, mesures organisationnelles) pour ne pas être exclu",
+                            "Autoriser un pouvoir adjudicateur à annuler un marché après sa signature",
+                            "Permettre au soumissionnaire de modifier le prix de son offre après l'ouverture des enveloppes",
+                            "Imposer un délai de paiement maximal de 30 jours"
+                        ],
+                        correct: 0,
+                        explanation: "Le self-cleaning (réhabilitation) évite l'exclusion automatique si l'opérateur démontre qu'il a pris des mesures concrètes pour réparer le préjudice et empêcher la répétition de la faute.",
+                        ref: "Art. 70 L. 17 juin 2016 ; Art. 57 §6 Dir. 2014/24/UE"
+                    },
+                    {
+                        subtopic: 'Marchés publics',
+                        q: "Dans les marchés publics dépassant le seuil européen, quelle est la durée du délai d'attente (standstill) entre la notification de la décision d'attribution et la conclusion du marché ?",
+                        options: [
+                            "15 jours calendrier (pour permettre l'introduction d'un recours en suspension)",
+                            "5 jours ouvrables",
+                            "30 jours calendrier",
+                            "60 jours à compter de la publication de l'avis"
+                        ],
+                        correct: 0,
+                        explanation: "Le délai d'attente de 15 jours permet aux soumissionnaires évincés de saisir le Conseil d'État ou le juge civil en suspension avant que le contrat ne soit signé.",
+                        ref: "Art. 11 de la loi recours du 17 juin 2013"
+                    },
+                    {
+                        subtopic: 'Concurrence & Aides d\'État',
+                        q: "En matière d'ententes (art. 101 TFUE), la communication « de minimis » de la Commission (seuils de parts de marché de 10 % entre concurrents / 15 % entre non-concurrents) ne s'applique JAMAIS aux :",
+                        options: [
+                            "Restrictions de concurrence par objet (ex: ententes sur les prix, partage de marchés)",
+                            "Accords de recherche et développement",
+                            "PME réalisant moins de 50 millions d'euros de chiffre d'affaires",
+                            "Accords de distribution exclusive"
+                        ],
+                        correct: 0,
+                        explanation: "Les restrictions par objet (cartels sur les prix, limitations de production, répartition de clientèle) sont toujours considérées comme restreignant sensiblement la concurrence, même en dessous des seuils de minimis.",
+                        ref: "Art. 101 TFUE ; Communication de minimis (2014/C 291/01)"
+                    },
+                    {
+                        subtopic: 'Concurrence & Aides d\'État',
+                        q: "En Belgique, devant l'Autorité belge de la Concurrence (ABC), quels sont les seuils cumulatifs de chiffre d'affaires déclenchant l'obligation de notification préalable d'une concentration ?",
+                        options: [
+                            "Chiffre d'affaires total réalisé en Belgique > 100 millions d'euros ET au moins deux entreprises réalisent chacune > 40 millions d'euros en Belgique",
+                            "Chiffre d'affaires mondial > 5 milliards d'euros",
+                            "Chiffre d'affaires en Belgique > 10 millions d'euros pour une seule entreprise",
+                            "Parts de marché cumulées supérieures à 25 % en Europe"
+                        ],
+                        correct: 0,
+                        explanation: "Selon le livre IV du CDE, une concentration de dimension belge doit être notifiée à l'ABC lorsque les seuils de 100 M€ (total en Belgique) et 40 M€ (au moins deux entreprises en Belgique) sont atteints.",
+                        ref: "Art. IV.7 du Code de droit économique (CDE)"
+                    },
+                    {
+                        subtopic: 'Concurrence & Aides d\'État',
+                        q: "Dans l'arrêt Altmark (C-280/00), quelle est la conséquence juridique si les 4 critères cumulatifs de compensation d'un Service d'Intérêt Économique Général (SIEG) sont remplis ?",
+                        options: [
+                            "La compensation ne constitue pas une aide d'État au sens de l'article 107 §1 TFUE (et échappe donc à l'obligation de notification de l'art. 108 §3)",
+                            "La compensation est automatiquement déclarée illégale et doit être récupérée",
+                            "L'entreprise bénéficie d'une exonération de TVA à vie",
+                            "L'État doit privatiser le service dans les deux ans"
+                        ],
+                        correct: 0,
+                        explanation: "Si les 4 critères Altmark (obligation de service public clairement définie, paramètres préalablement établis, absence de surcompensation, et opérateur choisi par marché public ou coût d'une entreprise moyenne bien gérée) sont réunis, la mesure échappe à la qualification d'aide d'État.",
+                        ref: "CJUE, C-280/00, Altmark Trans, 24 juil. 2003 ; Art. 107 & 108 §3 TFUE"
+                    }
+                ]
+            },
+            {
+                id: 'fisc',
+                title: 'Droit fiscal',
+                shortTitle: 'Fiscalité',
+                subtitle: 'Principes constitutionnels belges, compétences fiscales, IPP/ISoc/TVA, anti-abus et procédure fiscale.',
+                primary: '#4c1d95',
+                accent: '#7c3aed',
+                lightBg: '#f5f3ff',
+                border: '#ddd6fe',
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>`,
+                subtopics: ['Principes constitutionnels', 'Répartition des compétences', 'Impôts directs & TVA', 'Anti-abus & Procédure'],
+                questions: [
+                    {
+                        subtopic: 'Principes constitutionnels',
+                        q: "Selon le principe de légalité fiscale consacré par l'article 170 de la Constitution belge, quels sont les 5 éléments essentiels de l'impôt qui doivent être fixés par le législateur ?",
+                        options: [
+                            "Le contribuable, la matière imposable, la base imposable, le taux d'imposition et les éventuelles exonérations",
+                            "Le nom de l'impôt, la date d'échéance, le compte bancaire, le receveur et la sanction administrative",
+                            "Le PIB national, l'inflation, le taux de chômage, le déficit et la dette",
+                            "Uniquement le taux d'imposition et la date d'entrée en vigueur"
+                        ],
+                        correct: 0,
+                        explanation: "La Cour constitutionnelle exige que le législateur fixe lui-même les 5 éléments essentiels de l'impôt : redevable/contribuable, matière imposable, base d'imposition, taux et exonérations.",
+                        ref: "Art. 170 §1er Constitution belge ; jurisprudence constante CC"
+                    },
+                    {
+                        subtopic: 'Principes constitutionnels',
+                        q: "À quelle condition stricte une délégation de pouvoir au Roi (exécutif) portant sur un élément essentiel de l'impôt est-elle admise en droit constitutionnel belge ?",
+                        options: [
+                            "Uniquement en cas de pouvoirs spéciaux pour une durée limitée, et à condition que les arrêtés royaux soient confirmés rétroactivement par le législateur dans un délai bref",
+                            "Dès que le ministre des Finances estime la mesure techniquement complexe",
+                            "Elle est autorisée en permanence pour les impôts indirects",
+                            "Après simple avis conforme de l'administration fiscale"
+                        ],
+                        correct: 0,
+                        explanation: "Le principe de légalité fiscale est strict : toute délégation touchant aux éléments essentiels requiert une ratification législative dans un délai relativement court.",
+                        ref: "Art. 170 §1er Constitution belge"
+                    },
+                    {
+                        subtopic: 'Principes constitutionnels',
+                        q: "Quel principe est garanti par l'article 172, alinéa 1er, de la Constitution belge ?",
+                        options: [
+                            "L'égalité devant l'impôt (il ne peut être établi de privilège en matière d'impôts)",
+                            "L'interdiction absolue des impôts indirects",
+                            "Le droit de ne pas payer d'impôts sur les revenus du travail",
+                            "La rétroactivité obligatoire des lois fiscales favorables"
+                        ],
+                        correct: 0,
+                        explanation: "L'article 172 applique les principes constitutionnels d'égalité et de non-discrimination (art. 10 et 11) spécifiquement à la matière fiscale.",
+                        ref: "Art. 172 al. 1er Constitution belge"
+                    },
+                    {
+                        subtopic: 'Principes constitutionnels',
+                        q: "Quelle est la portée du principe d'annualité de l'impôt (article 171 de la Constitution belge) ?",
+                        options: [
+                            "Les impôts au profit de l'État sont votés annuellement (loi des voies et moyens) et les règles qui les établissent n'ont force que pour un an si elles ne sont pas renouvelées",
+                            "Le contribuable ne peut être contrôlé qu'une seule fois par an",
+                            "L'impôt doit obligatoirement être payé en une seule tranche annuelle le 1er janvier",
+                            "Les taux d'imposition doivent changer chaque année"
+                        ],
+                        correct: 0,
+                        explanation: "En pratique, l'autorisation de percevoir l'impôt est renouvelée chaque année par le Parlement lors du vote de la loi contenant le budget des voies et moyens.",
+                        ref: "Art. 171 Constitution belge"
+                    },
+                    {
+                        subtopic: 'Principes constitutionnels',
+                        q: "Selon l'article 173 de la Constitution belge, quel critère juridique distingue fondamentalement une « redevance » (rétribution) d'un « impôt » ?",
+                        options: [
+                            "La redevance est la contrepartie d'un service individuel rendu par l'autorité au redevable, proportionnelle à ce service",
+                            "La redevance est toujours plus élevée que l'impôt",
+                            "La redevance n'est jamais prévue par un texte juridique",
+                            "La redevance est exclusivement perçue par les communes"
+                        ],
+                        correct: 0,
+                        explanation: "Contrairement à l'impôt (prestation sans contrepartie directe), la rétribution ou redevance rémunère un service individualisé effectivement rendu à celui qui la paie.",
+                        ref: "Art. 173 Constitution belge ; jurisprudence CC & Cass."
+                    },
+                    {
+                        subtopic: 'Répartition des compétences',
+                        q: "En droit belge, quel principe empêche en règle générale les Régions et les Communautés d'instaurer un impôt dans les matières qui font déjà l'objet d'une imposition par l'État fédéral ?",
+                        options: [
+                            "L'interdiction de double imposition (loi du 23 janvier 1989 / loi spéciale de financement)",
+                            "Le principe de légalité fiscale interne",
+                            "La règle de minimis européenne",
+                            "Le principe d'annualité budgétaire"
+                        ],
+                        correct: 0,
+                        explanation: "En vertu de l'art. 170 §2 Const. et des lois d'exécution, les Régions ne peuvent en principe frapper des matières déjà imposées par l'État fédéral (sauf impôts régionaux transférés et centimes additionnels autorisés).",
+                        ref: "Art. 170 §2 Constitution ; L. 23 janv. 1989"
+                    },
+                    {
+                        subtopic: 'Répartition des compétences',
+                        q: "Dans son arrêt n° 34/2021, qu'a censuré la Cour constitutionnelle concernant les « cavaliers budgétaires » fiscaux ?",
+                        options: [
+                            "L'insertion de dispositions fiscales de fond dans une loi purement budgétaire contenant un objet étranger au budget annuel",
+                            "L'augmentation de la TVA sur les services numériques",
+                            "La création d'un précompte mobilier sur les dividendes",
+                            "La compétence communale pour taxer les panneaux publicitaires"
+                        ],
+                        correct: 0,
+                        explanation: "Les cavaliers budgétaires sont contraires à la Constitution lorsqu'ils détournent la procédure budgétaire accélérée pour adopter des modifications législatives fiscales permanentes sans débat approprié.",
+                        ref: "CC, arrêt n° 34/2021"
+                    },
+                    {
+                        subtopic: 'Répartition des compétences',
+                        q: "Sur quelle base territoriale une commune belge peut-elle lever une taxe locale conformément à l'article 170 §4 de la Constitution ?",
+                        options: [
+                            "Uniquement sur des matières présentant un rattachement territorial avec la commune",
+                            "Sur les revenus mondiaux des citoyens belges nés dans la commune",
+                            "Sur toutes les transactions réalisées dans l'Union européenne",
+                            "Sans aucune limite géographique si le conseil communal vote à l'unanimité"
+                        ],
+                        correct: 0,
+                        explanation: "Le pouvoir fiscal autonome des communes est soumis au principe de territorialité : la matière imposable doit avoir un lien suffisant avec le territoire communal.",
+                        ref: "Art. 170 §4 Constitution belge"
+                    },
+                    {
+                        subtopic: 'Impôts directs & TVA',
+                        q: "En Belgique, les quatre catégories de revenus imposables à l'impôt des personnes physiques (IPP) sont :",
+                        options: [
+                            "Revenus immobiliers, revenus mobiliers, revenus professionnels et revenus divers",
+                            "Salaires, héritages, dividendes et plus-values boursières mondiales",
+                            "TVA, droits d'enregistrement, accises et précomptes",
+                            "Revenus belges, revenus européens, revenus étrangers et dons"
+                        ],
+                        correct: 0,
+                        explanation: "Le Code des impôts sur les revenus 1992 (CIR 92) classe les revenus imposables à l'IPP en ces quatre catégories distinctes (art. 6 CIR 92).",
+                        ref: "Art. 6 CIR 92"
+                    },
+                    {
+                        subtopic: 'Impôts directs & TVA',
+                        q: "Quel est le rôle fondamental du « droit à déduction » dans le mécanisme de la Taxe sur la Valeur Ajoutée (TVA) ?",
+                        options: [
+                            "Garantir la neutralité fiscale de la TVA en permettant à l'assujetti de déduire la TVA supportée en amont sur ses intrants affectés à des opérations taxées",
+                            "Réduire le taux normal de la TVA à 6 % pour toutes les PME",
+                            "Exonérer définitivement le consommateur final de la TVA",
+                            "Permettre à tout citoyen de déduire la TVA de son loyer privé"
+                        ],
+                        correct: 0,
+                        explanation: "Le droit à déduction assure que la TVA pèse exclusivement sur le consommateur final et reste neutre pour l'entreprise assujettie.",
+                        ref: "Art. 45 Code TVA ; Directive 2006/112/CE"
+                    },
+                    {
+                        subtopic: 'Impôts directs & TVA',
+                        q: "Quel est le taux normal de la TVA en vigueur en Belgique ?",
+                        options: [
+                            "21 %",
+                            "20 %",
+                            "19 %",
+                            "22 %"
+                        ],
+                        correct: 0,
+                        explanation: "En Belgique, le taux normal de la TVA est fixé à 21 %, aux côtés de taux réduits de 12 % et 6 % (et 0 % pour certains journaux/périodiques).",
+                        ref: "AR n° 20 du 20 juillet 1970 (taux TVA)"
+                    },
+                    {
+                        subtopic: 'Anti-abus & Procédure',
+                        q: "Selon la disposition générale anti-abus (art. 344 §1er CIR 92), l'administration fiscale peut déclarer inopposable un acte juridique lorsqu'elle démontre un abus fiscal. Comment le contribuable peut-il alors se défendre ?",
+                        options: [
+                            "En prouvant que le choix de l'acte juridique se justifie par d'autres motifs que la volonté d'éviter les impôts sur les revenus (motifs non fiscaux)",
+                            "En invoquant simplement le secret bancaire absolu",
+                            "En affirmant que l'acte a été signé devant un notaire",
+                            "Aucune défense n'est admise dès que l'impôt est réduit"
+                        ],
+                        correct: 0,
+                        explanation: "La charge de la preuve est partagée : le fisc établit l'élément objectif (frustration de la loi) et l'élément subjectif (but d'évitement fiscal) ; le contribuable peut renverser la présomption en prouvant des motifs non fiscaux.",
+                        ref: "Art. 344 §1er CIR 92"
+                    },
+                    {
+                        subtopic: 'Anti-abus & Procédure',
+                        q: "En matière d'impôts sur les revenus, quel est le délai ordinaire d'introduction d'une réclamation administrative contre une cotisation ?",
+                        options: [
+                            "Un an à compter du 3e jour ouvrable suivant la date d'envoi de l'avertissement-extrait de rôle",
+                            "15 jours calendrier",
+                            "30 jours à compter du paiement",
+                            "5 ans à compter de la déclaration"
+                        ],
+                        correct: 0,
+                        explanation: "Depuis la réforme entrée en vigueur en 2023, le délai de réclamation administrative (art. 371 CIR 92) est porté à un an (contre 6 mois auparavant).",
+                        ref: "Art. 371 CIR 92 (modifié)"
+                    },
+                    {
+                        subtopic: 'Anti-abus & Procédure',
+                        q: "En Belgique, devant quelle juridiction de l'ordre judiciaire est porté le recours contentieux fiscal contre une décision administrative de rejet de la réclamation ?",
+                        options: [
+                            "Le tribunal de première instance (chambre fiscale)",
+                            "Le Conseil d'État",
+                            "La Cour constitutionnelle",
+                            "Le tribunal de commerce (entreprise)"
+                        ],
+                        correct: 0,
+                        explanation: "En vertu de l'article 569, 32° du Code judiciaire, le tribunal de première instance est compétent pour connaître en premier ressort des contestations relatives à l'application d'une loi d'impôt.",
+                        ref: "Art. 569, 32° Code judiciaire ; Art. 1385decies CJ"
+                    },
+                    {
+                        subtopic: 'Anti-abus & Procédure',
+                        q: "Quel principe général de droit exige que l'administration fiscale ne puisse pas remettre en cause arbitrairement une position formelle qu'elle a prise envers un contribuable et sur laquelle celui-ci a légitimement fondé ses actes ?",
+                        options: [
+                            "Le principe de légitime confiance (ou de bonne administration)",
+                            "Le principe du pollueur-payeur",
+                            "Le principe de primauté absolue du fisc",
+                            "Le principe de spécialité budgétaire"
+                        ],
+                        correct: 0,
+                        explanation: "La Cour de cassation reconnaît le principe de confiance légitime en droit fiscal, permettant de protéger le contribuable contre un revirement intempestif de l'administration, sous réserve de légalité.",
+                        ref: "Principes de bonne administration ; Cass."
+                    }
+                ]
+            }
+        ];
+
+        /**
+         * MOTEUR DE L'APPLICATION LEXQUIZ
+         */
+        const app = {
+            state: {
+                currentSubjectId: null,
+                selectedSubtopic: 'Tous',
+                shuffleEnabled: true,
+                sessionSize: 'all', // '5', '10', 'all'
+                activeQuestions: [],
+                currentIndex: 0,
+                score: 0,
+                userAnswers: [], // { questionObj, chosenOriginalIndex, isCorrect, shuffledOptions }
+                reviewFilter: 'all', // 'all' | 'wrong'
+                stats: {} // { [subjectId]: { bestScorePct, completedCount } }
+            },
+            modalCallback: null,
+
+            init() {
+                this.loadStats();
+                this.renderHome();
+            },
+
+            /* --- GESTION DU LOCALSTORAGE --- */
+            loadStats() {
+                try {
+                    const saved = localStorage.getItem('lexquiz_stats_v1');
+                    if (saved) {
+                        this.state.stats = JSON.parse(saved);
+                    }
+                } catch (e) {
+                    console.warn("Impossible de charger localStorage :", e);
+                    this.state.stats = {};
+                }
+                this.updateGlobalBadge();
+            },
+
+            saveStats() {
+                try {
+                    localStorage.setItem('lexquiz_stats_v1', JSON.stringify(this.state.stats));
+                } catch (e) {
+                    console.warn("Impossible de sauvegarder localStorage :", e);
+                }
+                this.updateGlobalBadge();
+            },
+
+            updateGlobalBadge() {
+                let totalCompleted = 0;
+                Object.values(this.state.stats).forEach(s => totalCompleted += (s.completedCount || 0));
+                const badgeEl = document.getElementById('global-completed-count');
+                if (badgeEl) {
+                    badgeEl.textContent = `${totalCompleted} quiz complété${totalCompleted > 1 ? 's' : ''}`;
+                }
+            },
+
+            getSubjectStats(subjectId) {
+                return this.state.stats[subjectId] || { bestScorePct: null, completedCount: 0 };
+            },
+
+            /* --- UTILITAIRE RANDOMIZER (FISHER-YATES) --- */
+            shuffleArray(arr) {
+                const copy = [...arr];
+                for (let i = copy.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [copy[i], copy[j]] = [copy[j], copy[i]];
+                }
+                return copy;
+            },
+
+            /* --- NAVIGATION ENTRE LES VUES --- */
+            switchView(viewId) {
+                ['view-home', 'view-config', 'view-quiz', 'view-results'].forEach(id => {
+                    document.getElementById(id).classList.add('hidden');
+                });
+                const target = document.getElementById(viewId);
+                target.classList.remove('hidden');
+                // Déclencher l'animation fadeIn
+                target.classList.remove('animate-fade-in');
+                void target.offsetWidth;
+                target.classList.add('animate-fade-in');
+
+                // Afficher ou cacher le bouton retour
+                const homeBtn = document.getElementById('btn-home-nav');
+                if (viewId === 'view-home') {
+                    homeBtn.classList.add('hidden');
+                } else {
+                    homeBtn.classList.remove('hidden');
+                }
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
+
+            goHome() {
+                this.state.currentSubjectId = null;
+                this.renderHome();
+                this.switchView('view-home');
+            },
+
+            /* --- VUE 1: ACCUEIL --- */
+            renderHome() {
+                const grid = document.getElementById('subjects-grid');
+                grid.innerHTML = QUIZ_DATA.map(subject => {
+                    const stats = this.getSubjectStats(subject.id);
+                    const bestBadge = stats.bestScorePct !== null
+                        ? `<span class="font-semibold" style="color:${subject.primary}">${stats.bestScorePct}%</span>`
+                        : `<span class="text-slate-400">—</span>`;
+
+                    return `
+                    <article class="bg-white rounded-2xl border border-slate-200/80 shadow-soft hover:shadow-card-hover transition-all duration-300 overflow-hidden flex flex-col group">
+                        <!-- Bandeau couleur thème -->
+                        <div class="h-2 w-full" style="background: linear-gradient(90deg, ${subject.primary}, ${subject.accent});"></div>
+                        
+                        <div class="p-6 flex-1 flex flex-col">
+                            <div class="flex items-start justify-between gap-4 mb-4">
+                                <div class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105" style="background-color:${subject.lightBg}; color:${subject.primary}; border: 1px solid ${subject.border}">
+                                    ${subject.icon}
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold" style="background-color:${subject.lightBg}; color:${subject.primary}">
+                                    ${subject.questions.length} questions
+                                </span>
+                            </div>
+
+                            <h2 class="font-serif text-xl sm:text-2xl font-bold text-slate-900 mb-2 leading-snug">
+                                ${subject.title}
+                            </h2>
+                            <p class="text-sm text-slate-600 leading-relaxed mb-5 flex-1">
+                                ${subject.subtitle}
+                            </p>
+
+                            <!-- Mini statistiques -->
+                            <div class="flex items-center gap-4 text-xs text-slate-500 py-3 border-t border-slate-100 mb-4">
+                                <div>Meilleur score : ${bestBadge}</div>
+                                <div class="w-1 h-1 rounded-full bg-slate-300"></div>
+                                <div>Complétés : <strong class="text-slate-700">${stats.completedCount}</strong></div>
+                            </div>
+
+                            <!-- Boutons d'action -->
+                            <div class="flex items-center gap-2.5">
+                                <button onclick="app.openConfig('${subject.id}')" class="flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold text-white shadow-sm hover:opacity-95 transition-all flex items-center justify-center gap-2" style="background-color:${subject.primary}">
+                                    Configurer & Lancer
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                                    </svg>
+                                </button>
+                                <button onclick="app.quickStartRandom('${subject.id}')" title="Tirage rapide aléatoire (Toutes les questions)" class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition-colors">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </article>`;
+                }).join('');
+            },
+
+            /* --- VUE 2: CONFIGURATION PAR MATIÈRE --- */
+            openConfig(subjectId) {
+                const subject = QUIZ_DATA.find(s => s.id === subjectId);
+                if (!subject) return;
+
+                this.state.currentSubjectId = subjectId;
+                this.state.selectedSubtopic = 'Tous';
+                this.state.shuffleEnabled = true;
+                this.state.sessionSize = 'all';
+
+                this.renderConfig(subject);
+                this.switchView('view-config');
+            },
+
+            renderConfig(subject) {
+                const container = document.getElementById('view-config');
+                const availableCount = this.getFilteredPool(subject, this.state.selectedSubtopic).length;
+
+                container.innerHTML = `
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-soft overflow-hidden">
+                    <div class="p-6 sm:p-8 text-white" style="background: linear-gradient(135deg, ${subject.primary}, ${subject.accent});">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-10 h-10 rounded-lg bg-white/15 backdrop-blur-sm flex items-center justify-center">
+                                ${subject.icon}
+                            </div>
+                            <span class="text-xs font-semibold uppercase tracking-widest text-white/80">Configuration de la session</span>
+                        </div>
+                        <h1 class="font-serif text-2xl sm:text-3xl font-bold mb-1">${subject.title}</h1>
+                        <p class="text-sm text-white/85">${subject.subtitle}</p>
+                    </div>
+
+                    <div class="p-6 sm:p-8 space-y-7">
+                        <!-- 1. Filtre par sous-thème -->
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-900 mb-3">1. Filtrer par sous-thème</label>
+                            <div class="flex flex-wrap gap-2">
+                                ${['Tous', ...subject.subtopics].map(topic => {
+                                    const active = this.state.selectedSubtopic === topic;
+                                    const count = this.getFilteredPool(subject, topic).length;
+                                    return `
+                                    <button onclick="app.setSubtopic('${topic.replace(/'/g, "\\'")}')"
+                                        class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-all flex items-center gap-1.5"
+                                        style="${active 
+                                            ? `background-color:${subject.primary}; color:#fff; border-color:${subject.primary}` 
+                                            : `background-color:#fff; color:#475569; border-color:#e2e8f0`}">
+                                        <span>${topic}</span>
+                                        <span class="opacity-75 text-[11px]">(${count})</span>
+                                    </button>`;
+                                }).join('')}
+                            </div>
+                        </div>
+
+                        <!-- 2. Sélecteur de taille -->
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-900 mb-3">2. Nombre de questions</label>
+                            <div class="grid grid-cols-3 gap-3">
+                                ${[
+                                    { value: '5', label: '5 questions', sub: 'Express' },
+                                    { value: '10', label: '10 questions', sub: 'Standard' },
+                                    { value: 'all', label: `Toutes (${availableCount})`, sub: 'Complet' }
+                                ].map(opt => {
+                                    const active = this.state.sessionSize === opt.value;
+                                    return `
+                                    <button onclick="app.setSessionSize('${opt.value}')"
+                                        class="p-3 rounded-xl border text-center transition-all"
+                                        style="${active 
+                                            ? `background-color:${subject.lightBg}; border-color:${subject.accent}; color:${subject.primary}` 
+                                            : `background-color:#fff; border-color:#e2e8f0; color:#475569`}">
+                                        <div class="text-sm font-bold">${opt.label}</div>
+                                        <div class="text-[11px] opacity-75">${opt.sub}</div>
+                                    </button>`;
+                                }).join('')}
+                            </div>
+                        </div>
+
+                        <!-- 3. Interrupteur Randomizer -->
+                        <div class="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <div class="pr-4">
+                                <div class="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                                    <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                    </svg>
+                                    Mélanger les questions & les réponses
+                                </div>
+                                <p class="text-xs text-slate-500 mt-0.5">Algorithme Fisher-Yates pour éviter la mémorisation des positions.</p>
+                            </div>
+                            <button onclick="app.toggleShuffle()" role="switch" aria-checked="${this.state.shuffleEnabled}"
+                                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
+                                style="background-color:${this.state.shuffleEnabled ? subject.accent : '#cbd5e1'}">
+                                <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${this.state.shuffleEnabled ? 'translate-x-5' : 'translate-x-0'}"></span>
+                            </button>
+                        </div>
+
+                        <!-- Bouton Lancer -->
+                        <div class="pt-2 flex flex-col sm:flex-row gap-3">
+                            <button onclick="app.goHome()" class="sm:w-1/3 py-3 px-4 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
+                                Retour
+                            </button>
+                            <button onclick="app.startQuiz()" class="sm:w-2/3 py-3 px-6 rounded-xl text-sm font-semibold text-white shadow-sm hover:opacity-95 transition-all flex items-center justify-center gap-2" style="background-color:${subject.primary}">
+                                Démarrer le quiz (${Math.min(availableCount, this.state.sessionSize === 'all' ? availableCount : parseInt(this.state.sessionSize))} questions)
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>`;
+            },
+
+            getFilteredPool(subject, subtopic) {
+                if (subtopic === 'Tous') return subject.questions;
+                return subject.questions.filter(q => q.subtopic === subtopic);
+            },
+
+            setSubtopic(topic) {
+                this.state.selectedSubtopic = topic;
+                const subject = QUIZ_DATA.find(s => s.id === this.state.currentSubjectId);
+                this.renderConfig(subject);
+            },
+
+            setSessionSize(size) {
+                this.state.sessionSize = size;
+                const subject = QUIZ_DATA.find(s => s.id === this.state.currentSubjectId);
+                this.renderConfig(subject);
+            },
+
+            toggleShuffle() {
+                this.state.shuffleEnabled = !this.state.shuffleEnabled;
+                const subject = QUIZ_DATA.find(s => s.id === this.state.currentSubjectId);
+                this.renderConfig(subject);
+            },
+
+            quickStartRandom(subjectId) {
+                this.state.currentSubjectId = subjectId;
+                this.state.selectedSubtopic = 'Tous';
+                this.state.shuffleEnabled = true;
+                this.state.sessionSize = 'all';
+                this.startQuiz();
+            },
+
+            /* --- VUE 3: DÉMARRAGE ET LOGIQUE DU QUIZ --- */
+            startQuiz() {
+                const subject = QUIZ_DATA.find(s => s.id === this.state.currentSubjectId);
+                if (!subject) return;
+
+                let pool = [...this.getFilteredPool(subject, this.state.selectedSubtopic)];
+                if (this.state.shuffleEnabled) {
+                    pool = this.shuffleArray(pool);
+                }
+
+                if (this.state.sessionSize !== 'all') {
+                    const limit = parseInt(this.state.sessionSize, 10);
+                    pool = pool.slice(0, Math.min(limit, pool.length));
+                }
+
+                this.state.activeQuestions = pool;
+                this.state.currentIndex = 0;
+                this.state.score = 0;
+                this.state.userAnswers = [];
+
+                this.renderCurrentQuestion();
+                this.switchView('view-quiz');
+            },
+
+            renderCurrentQuestion() {
+                const subject = QUIZ_DATA.find(s => s.id === this.state.currentSubjectId);
+                const q = this.state.activeQuestions[this.state.currentIndex];
+                const total = this.state.activeQuestions.length;
+
+                // Badges et compteurs
+                const subjectBadge = document.getElementById('quiz-subject-badge');
+                subjectBadge.textContent = subject.shortTitle;
+                subjectBadge.style.backgroundColor = subject.primary;
+
+                document.getElementById('quiz-subtopic-badge').textContent = q.subtopic;
+                document.getElementById('quiz-current-num').textContent = this.state.currentIndex + 1;
+                document.getElementById('quiz-total-num').textContent = total;
+                document.getElementById('quiz-score-live').textContent = this.state.score;
+
+                // Barre de progression
+                const pct = ((this.state.currentIndex) / total) * 100;
+                const progressBar = document.getElementById('quiz-progress-bar');
+                progressBar.style.width = `${Math.max(4, pct)}%`;
+                progressBar.style.backgroundColor = subject.accent;
+
+                // Texte de la question
+                document.getElementById('quiz-question-text').textContent = q.q;
+
+                // Préparer les options avec suivi de l'index d'origine
+                let mappedOptions = q.options.map((text, idx) => ({ text, originalIndex: idx }));
+                if (this.state.shuffleEnabled) {
+                    mappedOptions = this.shuffleArray(mappedOptions);
+                }
+
+                const optionsContainer = document.getElementById('quiz-options-container');
+                const letters = ['A', 'B', 'C', 'D'];
+                optionsContainer.innerHTML = mappedOptions.map((opt, displayIdx) => `
+                    <button onclick="app.selectOption(${opt.originalIndex}, this)" 
+                        data-original-index="${opt.originalIndex}"
+                        class="option-btn w-full text-left p-4 rounded-xl border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 flex items-start gap-3.5 group">
+                        <span class="shrink-0 w-7 h-7 rounded-lg bg-slate-100 text-slate-600 font-semibold text-xs flex items-center justify-center group-hover:bg-slate-200 transition-colors">
+                            ${letters[displayIdx]}
+                        </span>
+                        <span class="text-sm sm:text-base text-slate-800 leading-snug pt-0.5">${opt.text}</span>
+                    </button>
+                `).join('');
+
+                // Sauvegarder temporairement l'ordre affiché pour le récapitulatif
+                this.currentDisplayedOptions = mappedOptions;
+
+                // Cacher feedback et bouton suivant
+                document.getElementById('quiz-feedback').classList.add('hidden');
+                const nextBtn = document.getElementById('btn-next-question');
+                nextBtn.classList.add('hidden');
+                nextBtn.style.backgroundColor = subject.primary;
+            },
+
+            selectOption(chosenOriginalIndex, clickedBtn) {
+                const q = this.state.activeQuestions[this.state.currentIndex];
+                const isCorrect = chosenOriginalIndex === q.correct;
+
+                if (isCorrect) {
+                    this.state.score++;
+                    document.getElementById('quiz-score-live').textContent = this.state.score;
+                }
+
+                // Enregistrer la réponse
+                this.state.userAnswers.push({
+                    questionObj: q,
+                    chosenOriginalIndex,
+                    isCorrect
+                });
+
+                // Désactiver tous les boutons et colorer
+                const buttons = document.querySelectorAll('#quiz-options-container button');
+                buttons.forEach(btn => {
+                    btn.disabled = true;
+                    const idx = parseInt(btn.getAttribute('data-original-index'), 10);
+                    const letterBadge = btn.querySelector('span:first-child');
+
+                    if (idx === q.correct) {
+                        btn.className = "option-btn w-full text-left p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50 flex items-start gap-3.5";
+                        letterBadge.className = "shrink-0 w-7 h-7 rounded-lg bg-emerald-500 text-white font-bold text-xs flex items-center justify-center";
+                    } else if (idx === chosenOriginalIndex && !isCorrect) {
+                        btn.className = "option-btn w-full text-left p-4 rounded-xl border-2 border-rose-400 bg-rose-50 flex items-start gap-3.5";
+                        letterBadge.className = "shrink-0 w-7 h-7 rounded-lg bg-rose-500 text-white font-bold text-xs flex items-center justify-center";
+                    } else {
+                        btn.className = "option-btn w-full text-left p-4 rounded-xl border border-slate-200 bg-slate-50/70 opacity-60 flex items-start gap-3.5";
+                    }
+                });
+
+                // Afficher l'explication juridique
+                const feedback = document.getElementById('quiz-feedback');
+                const iconEl = document.getElementById('quiz-feedback-icon');
+                const titleEl = document.getElementById('quiz-feedback-title');
+                const textEl = document.getElementById('quiz-feedback-text');
+                const refEl = document.getElementById('quiz-feedback-ref');
+
+                if (isCorrect) {
+                    feedback.className = "mt-6 p-5 rounded-xl border border-emerald-200 bg-emerald-50/80 animate-fade-in";
+                    iconEl.className = "shrink-0 w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center mt-0.5";
+                    iconEl.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+                    titleEl.className = "font-bold text-base mb-1 text-emerald-900";
+                    titleEl.textContent = "Excellente réponse !";
+                } else {
+                    feedback.className = "mt-6 p-5 rounded-xl border border-rose-200 bg-rose-50/80 animate-fade-in";
+                    iconEl.className = "shrink-0 w-7 h-7 rounded-full bg-rose-500 text-white flex items-center justify-center mt-0.5";
+                    iconEl.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>`;
+                    titleEl.className = "font-bold text-base mb-1 text-rose-900";
+                    titleEl.textContent = "Réponse incorrecte";
+                }
+
+                textEl.textContent = q.explanation;
+                refEl.innerHTML = `<svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg> <span>Réf. : ${q.ref}</span>`;
+
+                feedback.classList.remove('hidden');
+
+                // Afficher le bouton suivant
+                const nextBtn = document.getElementById('btn-next-question');
+                const nextLabel = document.getElementById('btn-next-label');
+                const isLast = this.state.currentIndex === this.state.activeQuestions.length - 1;
+                nextLabel.textContent = isLast ? "Voir les résultats" : "Question suivante";
+                nextBtn.classList.remove('hidden');
+
+                // Mettre à jour la barre de progression immédiatement
+                const pct = ((this.state.currentIndex + 1) / this.state.activeQuestions.length) * 100;
+                document.getElementById('quiz-progress-bar').style.width = `${pct}%`;
+            },
+
+            nextQuestion() {
+                if (this.state.currentIndex < this.state.activeQuestions.length - 1) {
+                    this.state.currentIndex++;
+                    this.renderCurrentQuestion();
+                } else {
+                    this.finishQuiz();
+                }
+            },
+
+            /* --- VUE 4: RÉSULTATS DÉTAILLÉS --- */
+            finishQuiz() {
+                const total = this.state.activeQuestions.length;
+                const pct = Math.round((this.state.score / total) * 100);
+                const subjectId = this.state.currentSubjectId;
+
+                // Sauvegarder dans localStorage
+                const currentStats = this.getSubjectStats(subjectId);
+                currentStats.completedCount = (currentStats.completedCount || 0) + 1;
+                if (currentStats.bestScorePct === null || pct > currentStats.bestScorePct) {
+                    currentStats.bestScorePct = pct;
+                }
+                this.state.stats[subjectId] = currentStats;
+                this.saveStats();
+
+                this.state.reviewFilter = 'all';
+                this.renderResults(pct);
+                this.switchView('view-results');
+            },
+
+            renderResults(pct) {
+                const subject = QUIZ_DATA.find(s => s.id === this.state.currentSubjectId);
+                const total = this.state.activeQuestions.length;
+                const score = this.state.score;
+                const wrongCount = total - score;
+
+                let message = "Continuez vos révisions, chaque erreur renforce votre maîtrise.";
+                if (pct >= 90) message = "Maîtrise exceptionnelle ! Niveau distinction / grande distinction.";
+                else if (pct >= 75) message = "Très bon résultat ! Les fondamentaux et la jurisprudence sont solides.";
+                else if (pct >= 50) message = "Base encourageante. Revoyez les corrections ci-dessous pour consolider.";
+
+                const filteredAnswers = this.state.reviewFilter === 'wrong'
+                    ? this.state.userAnswers.filter(a => !a.isCorrect)
+                    : this.state.userAnswers;
+
+                const container = document.getElementById('view-results');
+                container.innerHTML = `
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-soft overflow-hidden mb-6">
+                    <div class="p-6 sm:p-8 text-center text-white" style="background: linear-gradient(135deg, ${subject.primary}, ${subject.accent});">
+                        <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-xs font-semibold uppercase tracking-wider mb-3">
+                            Résultats • ${subject.shortTitle}
+                        </span>
+                        <div class="font-serif text-5xl sm:text-6xl font-bold mb-2">${pct}%</div>
+                        <p class="text-lg font-medium text-white/95 mb-1">${score} / ${total} bonnes réponses</p>
+                        <p class="text-sm text-white/80 max-w-md mx-auto">${message}</p>
+                    </div>
+
+                    <div class="p-6 flex flex-wrap items-center justify-center gap-3 bg-slate-50/70 border-b border-slate-200/80">
+                        <button onclick="app.startQuiz()" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white shadow-sm hover:opacity-95 transition-all flex items-center gap-2" style="background-color:${subject.primary}">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                            Nouveau tirage aléatoire
+                        </button>
+                        <button onclick="app.openConfig('${subject.id}')" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-colors">
+                            Modifier les filtres
+                        </button>
+                        <button onclick="app.goHome()" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-colors">
+                            Toutes les matières
+                        </button>
+                    </div>
+
+                    <div class="p-6 sm:p-8">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                            <h2 class="font-serif text-xl font-bold text-slate-900">Récapitulatif détaillé</h2>
+                            <div class="inline-flex rounded-lg bg-slate-100 p-1 text-xs font-semibold">
+                                <button onclick="app.setReviewFilter('all', ${pct})" class="px-3 py-1.5 rounded-md transition-colors ${this.state.reviewFilter === 'all' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}">
+                                    Toutes (${total})
+                                </button>
+                                <button onclick="app.setReviewFilter('wrong', ${pct})" class="px-3 py-1.5 rounded-md transition-colors ${this.state.reviewFilter === 'wrong' ? 'bg-white text-rose-700 shadow-sm' : 'text-slate-600'}">
+                                    Erreurs (${wrongCount})
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="space-y-4">
+                            ${filteredAnswers.length === 0 ? `
+                                <div class="text-center py-8 text-slate-500 text-sm">
+                                    Aucune erreur à revoir ! Félicitations pour ce sans-faute.
+                                </div>
+                            ` : filteredAnswers.map((item, i) => `
+                                <div class="p-4 sm:p-5 rounded-xl border ${item.isCorrect ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-200 bg-rose-50/40'}">
+                                    <div class="flex items-start justify-between gap-3 mb-2">
+                                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">${item.questionObj.subtopic}</span>
+                                        <span class="px-2 py-0.5 rounded text-xs font-bold ${item.isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                                            ${item.isCorrect ? 'Correct' : 'Incorrect'}
+                                        </span>
+                                    </div>
+                                    <p class="font-medium text-slate-900 mb-3 text-sm sm:text-base">${item.questionObj.q}</p>
+                                    <div class="space-y-1.5 text-sm mb-3">
+                                        ${!item.isCorrect ? `
+                                            <div class="text-rose-800">
+                                                <strong>Votre réponse :</strong> ${item.questionObj.options[item.chosenOriginalIndex]}
+                                            </div>
+                                        ` : ''}
+                                        <div class="text-emerald-800">
+                                            <strong>Bonne réponse :</strong> ${item.questionObj.options[item.questionObj.correct]}
+                                        </div>
+                                    </div>
+                                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed pt-2 border-t border-slate-200/70">
+                                        ${item.questionObj.explanation}
+                                        <span class="block mt-1 font-medium text-slate-500">Réf. : ${item.questionObj.ref}</span>
+                                    </p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>`;
+            },
+
+            setReviewFilter(filter, pct) {
+                this.state.reviewFilter = filter;
+                this.renderResults(pct);
+            },
+
+            /* --- MODALE PERSONNALISÉE --- */
+            openModal(title, message, onConfirm) {
+                document.getElementById('modal-title').textContent = title;
+                document.getElementById('modal-message').textContent = message;
+                this.modalCallback = onConfirm;
+                document.getElementById('modal-confirm-btn').onclick = () => {
+                    if (this.modalCallback) this.modalCallback();
+                    this.closeModal();
+                };
+                document.getElementById('custom-modal').classList.remove('hidden');
+            },
+
+            closeModal() {
+                document.getElementById('custom-modal').classList.add('hidden');
+                this.modalCallback = null;
+            },
+
+            confirmQuitQuiz() {
+                this.openModal(
+                    "Quitter la session ?",
+                    "Votre progression actuelle pour ce quiz ne sera pas enregistrée.",
+                    () => this.goHome()
+                );
+            },
+
+            confirmResetStats() {
+                this.openModal(
+                    "Réinitialiser les statistiques ?",
+                    "Tous vos meilleurs scores et le nombre de quiz complétés seront effacés définitivement.",
+                    () => {
+                        this.state.stats = {};
+                        this.saveStats();
+                        this.renderHome();
+                    }
+                );
+            }
+        };
+
+        // Initialisation au chargement du DOM
+        document.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
+</body>
+</html>
